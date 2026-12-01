@@ -223,6 +223,35 @@ def _mal_parse_state(state):
 
 RECAPTCHA_SECRET = os.getenv('RECAPTCHA_SECRET', '')
 
+# Login and registration must only be reached through the BotID-verified Node gateway.
+# The gateway signs the exact request body with the existing JWT_SECRET; no new
+# Vercel environment variable is required.
+@app.before_request
+def _require_verified_auth_gateway():
+    if request.path not in ('/api/auth/login', '/api/auth/register'):
+        return None
+
+    timestamp = request.headers.get('X-KV-Gateway-Timestamp', '')
+    supplied = request.headers.get('X-KV-Gateway-Signature', '')
+    if not timestamp.isdigit() or not supplied:
+        return jsonify({"error": "Security verification required. Please retry from the sign-in form."}), 403
+
+    try:
+        issued_at = int(timestamp)
+        if abs(int(time.time()) - issued_at) > 60:
+            raise ValueError("expired gateway signature")
+        body = request.get_data(cache=True)
+        body_hash = hashlib.sha256(body).hexdigest()
+        message = f"{timestamp}\n{request.method}\n{request.path}\n{body_hash}"
+        expected = hmac.new(JWT_SECRET.encode("utf-8"), message.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, supplied):
+            raise ValueError("invalid gateway signature")
+    except Exception:
+        return jsonify({"error": "Security verification failed. Please retry."}), 403
+
+    return None
+
+
 TVDB_API_KEY = os.getenv('TVDB_API_KEY', 'YOUR_TVDB_API_KEY')
 _tvdb_token = None
 _tvdb_token_expiry = 0
