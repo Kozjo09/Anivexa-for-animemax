@@ -1,0 +1,8 @@
+{
+  "name": "animemax-botid-gateway",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "botid": "1.5.12"
+  }
+}
