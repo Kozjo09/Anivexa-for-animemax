@@ -1,6 +1,24 @@
 
 const AUTH_BASE = '';
 
+// Initialize Vercel BotID before allowing password authentication requests.
+// The page is static HTML, so load the browser SDK as an ESM module.
+const botIdReady = import('https://esm.sh/botid@1.5.12/client/core')
+    .then(({ initBotId }) => {
+        if (typeof initBotId !== 'function') throw new Error('BotID client initializer unavailable');
+        initBotId({
+            protect: [
+                { path: '/api/auth/login', method: 'POST' },
+                { path: '/api/auth/register', method: 'POST' },
+            ],
+        });
+        return true;
+    })
+    .catch(error => {
+        console.error('[BotID] Client initialization failed:', error);
+        return false;
+    });
+
 async function getReCaptchaToken(action) {
     try {
 
@@ -205,6 +223,11 @@ async function handleLogin() {
     if (!password) { showError('login-error', 'Enter your password'); return; }
 
     setLoading('login-submit', true);
+    if (!await botIdReady) {
+        setLoading('login-submit', false);
+        showError('login-error', 'Security protection could not start. Please reload the page and try again.');
+        return;
+    }
     const recaptchaToken = await getReCaptchaToken('login');
     const { ok, data } = await authFetch('/api/auth/login', { username, password, recaptchaToken });
     setLoading('login-submit', false);
@@ -235,6 +258,11 @@ async function handleRegister() {
     if (password.length < 6) { showError('register-error', 'Password must be at least 6 characters'); return; }
 
     setLoading('register-submit', true);
+    if (!await botIdReady) {
+        setLoading('register-submit', false);
+        showError('register-error', 'Security protection could not start. Please reload the page and try again.');
+        return;
+    }
     const { ok, data } = await authFetch('/api/auth/register', { username, email, password });
     setLoading('register-submit', false);
 
