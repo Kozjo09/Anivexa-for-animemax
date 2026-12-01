@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { checkBotId } from "botid/server";
 
 export const config = {
@@ -49,9 +49,7 @@ export default async function handler(req, res) {
     const body = await readBody(req);
     const internalPath = `/_internal/auth/${target}`;
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const bodyHash = createHmac("sha256", "animemax-body-hash")
-      .update(body)
-      .digest("hex");
+    const bodyHash = createHash("sha256").update(body).digest("hex");
     const message = `${timestamp}\nPOST\n${internalPath}\n${bodyHash}`;
     const signature = createHmac("sha256", secret).update(message).digest("hex");
 
