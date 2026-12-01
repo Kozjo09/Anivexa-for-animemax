@@ -63,6 +63,7 @@ export default async function handler(req, res) {
         "Content-Type": req.headers["content-type"] || "application/json",
         "X-KV-Gateway-Timestamp": timestamp,
         "X-KV-Gateway-Signature": signature,
+        "X-KV-Client-IP": req.headers["x-real-ip"] || (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown",
       },
       body,
       redirect: "manual",
