@@ -228,7 +228,7 @@ RECAPTCHA_SECRET = os.getenv('RECAPTCHA_SECRET', '')
 # Vercel environment variable is required.
 @app.before_request
 def _require_verified_auth_gateway():
-    if request.path not in ('/api/auth/login', '/api/auth/register'):
+    if request.path not in ('/api/auth/login', '/api/auth/register', '/_internal/auth/login', '/_internal/auth/register'):
         return None
 
     timestamp = request.headers.get('X-KV-Gateway-Timestamp', '')
@@ -521,6 +521,7 @@ _GIF_ALLOWLIST = {
 }
 
 @app.route('/api/auth/register', methods=['POST'])
+@app.route('/_internal/auth/register', methods=['POST'])
 @limiter.limit("10 per hour")
 def register():
     try:
@@ -570,6 +571,7 @@ def register():
         return jsonify({"error": "Internal server error"}), 500
 
 @app.route('/api/auth/login', methods=['POST'])
+@app.route('/_internal/auth/login', methods=['POST'])
 @limiter.limit("20 per hour")
 def login():
     data = request.get_json() or {}
