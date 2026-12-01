@@ -86,5 +86,10 @@
                 }
             ]
         }
-    ]
+    ],
+    "functions": {
+        "api/botid-auth.mjs": {
+            "includeFiles": ".env"
+        }
+    }
 }
