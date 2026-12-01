@@ -2,6 +2,10 @@
     "version": 2,
     "builds": [
         {
+            "src": "api/botid-auth.mjs",
+            "use": "@vercel/node"
+        },
+        {
             "src": "server.py",
             "use": "@vercel/python"
         },
@@ -31,6 +35,22 @@
         }
     ],
     "rewrites": [
+        {
+            "source": "/_internal/auth/login",
+            "destination": "server.py"
+        },
+        {
+            "source": "/_internal/auth/register",
+            "destination": "server.py"
+        },
+        {
+            "source": "/api/auth/login",
+            "destination": "/api/botid-auth?target=login"
+        },
+        {
+            "source": "/api/auth/register",
+            "destination": "/api/botid-auth?target=register"
+        },
         {
             "source": "/api/(.*)",
             "destination": "server.py"
