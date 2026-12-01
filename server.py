@@ -520,9 +520,19 @@ _GIF_ALLOWLIST = {
     'i.imgur.com', 'files.catbox.moe',
 }
 
+def _auth_rate_limit_key():
+    # The Node gateway forwards Vercel's client IP because Flask sees the
+    # gateway's server-to-server connection as request.remote_addr.
+    if request.path.startswith('/_internal/auth/'):
+        forwarded_ip = request.headers.get('X-KV-Client-IP', '').strip()
+        if forwarded_ip:
+            return forwarded_ip
+    return get_remote_address()
+
+
 @app.route('/api/auth/register', methods=['POST'])
 @app.route('/_internal/auth/register', methods=['POST'])
-@limiter.limit("10 per hour")
+@limiter.limit("10 per hour", key_func=_auth_rate_limit_key)
 def register():
     try:
         data = request.get_json() or {}
@@ -572,7 +582,7 @@ def register():
 
 @app.route('/api/auth/login', methods=['POST'])
 @app.route('/_internal/auth/login', methods=['POST'])
-@limiter.limit("20 per hour")
+@limiter.limit("20 per hour", key_func=_auth_rate_limit_key)
 def login():
     data = request.get_json() or {}
     username = (data.get('username') or '').strip()
